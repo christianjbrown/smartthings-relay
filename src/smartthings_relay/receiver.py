@@ -74,6 +74,7 @@ def _handler(
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self) -> None:
             if allowed_clients and self.client_address[0] not in allowed_clients:
+                logger.warning("refused a reading from %s, which is not in ALLOWED_CLIENTS", self.client_address[0])
                 self._answer(HTTPStatus.FORBIDDEN)
                 return
             if self.path != READINGS_PATH:
