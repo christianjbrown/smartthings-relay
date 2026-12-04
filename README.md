@@ -3,9 +3,11 @@
 A small Docker app for a Raspberry Pi (or anything on your home network) that sits between your
 SmartThings hub and the cloud.
 
-Custom Edge drivers on the hub post every temperature and humidity reading here the moment it arrives.
+Custom Edge drivers on the hub
+([smartthings-edge-climate-drivers](https://github.com/christianjbrown/smartthings-edge-climate-drivers)) post every temperature and humidity reading here the moment it arrives.
 The relay hangs on to the newest of each, and every five minutes, if anything is new, sends the lot to a
-cloud function in one go. Nothing new? Nothing sent. Cloud down? It keeps the readings and tries again
+cloud function in one go (like
+[this one](https://github.com/christianjbrown/cloud-run-function-smartthings-readings-php)). Nothing new? Nothing sent. Cloud down? It keeps the readings and tries again
 next time. 🔁
 
 Your SmartThings automations don't care either way: they run on the hub, so if the Pi takes a nap the
@@ -50,7 +52,7 @@ docker compose logs -f
 
 ## Updating 🚀
 
-After a change lands on `main`, run this on the Pi:
+After a change lands on `main`, run this on the Pi (it assumes the repo is cloned to your home folder):
 
 ```bash
 ~/smartthings-relay/tools/deploy.sh
