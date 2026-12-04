@@ -98,13 +98,15 @@ def test_reads_a_post_with_no_length_as_empty(server: ReadingServer) -> None:
         connection.close()
 
 
-def test_only_listens_to_allowed_clients(pending: Pending) -> None:
+def test_only_listens_to_allowed_clients(pending: Pending, caplog: pytest.LogCaptureFixture) -> None:
     allowed = serve(pending, frozenset({LOOPBACK}))
     refused = serve(pending, frozenset({"192.0.2.10"}))
     body = b'{"deviceId": "sensor-1", "measurement": "temperature", "value": 21.5}'
     try:
         assert post(allowed, "/readings", body) == 204
-        assert post(refused, "/readings", body) == 403
+        with caplog.at_level(logging.WARNING):
+            assert post(refused, "/readings", body) == 403
+        assert f"refused a reading from {LOOPBACK}" in caplog.text
     finally:
         allowed.stop()
         refused.stop()
