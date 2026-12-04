@@ -14,37 +14,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # On main: skip the checks when this is the squash merge of a pull request whose head
-  # already passed them, on the same tree.
-  tested:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-      actions: read
-    outputs:
-      tested: ${{ steps.check.outputs.tested }}
-    steps:
-      - id: check
-        uses: christianjbrown/ci-already-tested@main
-
-  # On a pull request: skip them when the pre-push hook already ran tools/check.sh on
-  # exactly this commit.
-  local:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      statuses: read
-    outputs:
-      tested: ${{ steps.check.outputs.tested }}
-    steps:
-      - id: check
-        uses: christianjbrown/ci-already-tested/locally-tested@main
-
+  # The same script the pre-push hook runs. It needs no secrets, so it runs the same in a fork.
   checks:
-    needs: [tested, local]
-    if: ${{ !cancelled() && needs.tested.outputs.tested != 'true' && needs.local.outputs.tested != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
