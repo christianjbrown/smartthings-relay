@@ -1,0 +1,24 @@
+# Everything that runs on the Pi. Settings come from .env next to this file
+# (copy .env.example), which stays on the Pi and out of git.
+
+# Fixed rather than taken from the folder's name, so the container keeps its name
+# wherever the repo is checked out.
+name: smartthings-relay
+
+services:
+  # Takes each reading the hub's drivers post and sends the latest of each to the
+  # cloud every few minutes. The drivers post to this port on the Pi's address.
+  relay:
+    build: .
+    container_name: smartthings-relay
+    restart: unless-stopped
+    ports:
+      - "${LISTEN_PORT:-8099}:${LISTEN_PORT:-8099}"
+    environment:
+      - LISTEN_PORT=${LISTEN_PORT:-8099}
+      - ENDPOINT_URL=${ENDPOINT_URL:-}
+      - ENDPOINT_SECRET=${ENDPOINT_SECRET:-}
+      - SEND_SECONDS=${SEND_SECONDS:-300}
+      - HTTP_TIMEOUT_SECONDS=${HTTP_TIMEOUT_SECONDS:-15}
+      - ROOMS=${ROOMS:-}
+      - ALLOWED_CLIENTS=${ALLOWED_CLIENTS:-}

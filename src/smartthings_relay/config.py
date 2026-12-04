@@ -1,0 +1,70 @@
+"""Settings, all from the environment that docker-compose.yml hands the container."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+# Rooms are listed as "<device id>=<room>", separated by ROOM_SEPARATOR.
+ROOM_SEPARATOR = ";"
+ROOM_MARK = "="
+LIST_SEPARATOR = ","
+
+
+class ConfigError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Settings:
+    listen_port: int
+    # Where the batches go, and the secret it expects. Empty URL: log the batches instead.
+    endpoint_url: str
+    endpoint_secret: str
+    send_seconds: float
+    http_timeout_seconds: float
+    # Each sensor's room by device id. The hub's drivers do not know rooms.
+    rooms: dict[str, str]
+    # Addresses allowed to post readings, normally just the hub. Empty for any.
+    allowed_clients: frozenset[str]
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> "Settings":
+        endpoint_url = env.get("ENDPOINT_URL", "").strip()
+        endpoint_secret = env.get("ENDPOINT_SECRET", "").strip()
+        if endpoint_url and not endpoint_secret:
+            raise ConfigError("ENDPOINT_SECRET is needed with ENDPOINT_URL")
+        try:
+            return cls(
+                listen_port=int(_required(env, "LISTEN_PORT")),
+                endpoint_url=endpoint_url,
+                endpoint_secret=endpoint_secret,
+                send_seconds=_positive(_required(env, "SEND_SECONDS"), "SEND_SECONDS"),
+                http_timeout_seconds=_positive(_required(env, "HTTP_TIMEOUT_SECONDS"), "HTTP_TIMEOUT_SECONDS"),
+                rooms=_rooms(env.get("ROOMS", "")),
+                allowed_clients=frozenset(part.strip() for part in env.get("ALLOWED_CLIENTS", "").split(LIST_SEPARATOR) if part.strip()),
+            )
+        except ValueError as error:
+            raise ConfigError(str(error)) from error
+
+
+def _required(env: Mapping[str, str], key: str) -> str:
+    value = env.get(key, "").strip()
+    if not value:
+        raise ValueError(f"missing setting: {key}")
+    return value
+
+
+def _positive(value: str, key: str) -> float:
+    number = float(value)
+    if number <= 0:
+        raise ValueError(f"{key} must be more than zero")
+    return number
+
+
+def _rooms(value: str) -> dict[str, str]:
+    rooms: dict[str, str] = {}
+    for entry in filter(None, (part.strip() for part in value.split(ROOM_SEPARATOR))):
+        device_id, mark, room = entry.partition(ROOM_MARK)
+        if not mark or not device_id.strip() or not room.strip():
+            raise ValueError(f'ROOMS entries look like "<device id>{ROOM_MARK}<room>", not "{entry}"')
+        rooms[device_id.strip()] = room.strip()
+    return rooms
