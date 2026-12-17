@@ -2,6 +2,8 @@ FROM python:3.15-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never PYTHONUNBUFFERED=1
+# The app's own Python comes first, so "python -m smartthings_relay..." works in docker compose run.
+ENV PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
