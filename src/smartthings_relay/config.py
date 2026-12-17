@@ -7,10 +7,36 @@ from dataclasses import dataclass
 ROOM_SEPARATOR = ";"
 ROOM_MARK = "="
 LIST_SEPARATOR = ","
+# TADO_ENABLED is one of these.
+ENABLED = "true"
+DISABLED = frozenset({"false", ""})
 
 
 class ConfigError(Exception):
     pass
+
+
+@dataclass(frozen=True)
+class TadoSettings:
+    # tado°'s public client id for its device code sign-in.
+    client_id: str
+    # Where the refresh token is kept, on a volume so it outlives the container.
+    token_file: str
+    poll_seconds: float
+    # What the website calls each thermostat; its room comes from the tado° zone's name.
+    label: str
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> "TadoSettings":
+        try:
+            return cls(
+                client_id=_required(env, "TADO_CLIENT_ID"),
+                token_file=_required(env, "TADO_TOKEN_FILE"),
+                poll_seconds=_positive(_required(env, "TADO_POLL_SECONDS"), "TADO_POLL_SECONDS"),
+                label=_required(env, "TADO_LABEL"),
+            )
+        except ValueError as error:
+            raise ConfigError(str(error)) from error
 
 
 @dataclass(frozen=True)
@@ -25,6 +51,8 @@ class Settings:
     rooms: dict[str, str]
     # Addresses allowed to post readings, normally just the hub. Empty for any.
     allowed_clients: frozenset[str]
+    # Set when TADO_ENABLED is true.
+    tado: TadoSettings | None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "Settings":
@@ -41,6 +69,7 @@ class Settings:
                 http_timeout_seconds=_positive(_required(env, "HTTP_TIMEOUT_SECONDS"), "HTTP_TIMEOUT_SECONDS"),
                 rooms=_rooms(env.get("ROOMS", "")),
                 allowed_clients=frozenset(part.strip() for part in env.get("ALLOWED_CLIENTS", "").split(LIST_SEPARATOR) if part.strip()),
+                tado=TadoSettings.from_env(env) if _enabled(env, "TADO_ENABLED") else None,
             )
         except ValueError as error:
             raise ConfigError(str(error)) from error
@@ -51,6 +80,15 @@ def _required(env: Mapping[str, str], key: str) -> str:
     if not value:
         raise ValueError(f"missing setting: {key}")
     return value
+
+
+def _enabled(env: Mapping[str, str], key: str) -> bool:
+    value = env.get(key, "").strip().lower()
+    if value == ENABLED:
+        return True
+    if value in DISABLED:
+        return False
+    raise ValueError(f"{key} must be {ENABLED} or false")
 
 
 def _positive(value: str, key: str) -> float:

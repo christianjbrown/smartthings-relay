@@ -50,6 +50,28 @@ docker compose logs -f
 `measurement` is `temperature` or `humidity`. The relay stamps the time it arrived, adds the room from
 `ROOMS`, and answers `204`. `ALLOWED_CLIENTS` can lock it down to just the hub's address.
 
+## tado° thermostats too 🌡️
+
+Got a tado° heating system SmartThings can't see (hello, first generation)? The relay can read it
+straight from tado°'s cloud and send its thermostats' temperature and humidity along with everything
+else.
+
+1. Set `TADO_ENABLED=true` in `.env` and restart: `docker compose up -d`.
+2. Sign in once:
+
+   ```bash
+   docker compose run --rm relay python -m smartthings_relay.tado.login
+   ```
+
+   It prints a link. Open it, sign in to tado° and approve. That's it. 🎉
+
+Each thermostat shows up labelled `TADO_LABEL`, in the room named after its tado° room. The sign-in lives
+on a Docker volume, so rebuilds don't lose it, and the relay renews it on every poll.
+
+tado° only allows about 100 API calls a day without a subscription, so the relay asks every 30 minutes
+(`TADO_POLL_SECONDS`): one call for every room at once, plus one to renew the sign-in. If the sign-in ever
+lapses, the logs say so and tell you to run the sign-in again.
+
 ## Updating 🚀
 
 After a change lands on `main`, run this on the Pi (it assumes the repo is cloned to your home folder):

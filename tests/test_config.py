@@ -1,6 +1,6 @@
 import pytest
 
-from smartthings_relay.config import ConfigError, Settings
+from smartthings_relay.config import ConfigError, Settings, TadoSettings
 
 ENV = {
     "LISTEN_PORT": "8099",
@@ -23,6 +23,36 @@ def test_reads_every_setting() -> None:
     assert settings.http_timeout_seconds == 10
     assert settings.rooms == {"sensor-1": "Sample room", "sensor-2": "Other room"}
     assert settings.allowed_clients == frozenset({"192.0.2.10", "192.0.2.11"})
+    assert settings.tado is None
+
+
+TADO_ENV = {
+    "TADO_ENABLED": "True",
+    "TADO_CLIENT_ID": "client-1",
+    "TADO_TOKEN_FILE": "/data/token",
+    "TADO_POLL_SECONDS": "1800",
+    "TADO_LABEL": "Thermostat",
+}
+
+
+def test_reads_the_tado_settings_when_it_is_enabled() -> None:
+    settings = Settings.from_env({**ENV, **TADO_ENV})
+
+    assert settings.tado == TadoSettings("client-1", "/data/token", 1800, "Thermostat")
+    assert Settings.from_env({**ENV, **TADO_ENV, "TADO_ENABLED": "false"}).tado is None
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"TADO_ENABLED": "yes"}, "TADO_ENABLED must be true or false"),
+        ({"TADO_CLIENT_ID": ""}, "missing setting: TADO_CLIENT_ID"),
+        ({"TADO_POLL_SECONDS": "-1"}, "TADO_POLL_SECONDS must be more than zero"),
+    ],
+)
+def test_refuses_bad_tado_settings(overrides: dict[str, str], message: str) -> None:
+    with pytest.raises(ConfigError, match=message):
+        Settings.from_env({**ENV, **TADO_ENV, **overrides})
 
 
 def test_optional_settings_can_be_left_out() -> None:
