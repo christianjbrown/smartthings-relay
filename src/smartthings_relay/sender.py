@@ -72,6 +72,7 @@ class Sender:
         }
         if reading.label:
             entry["label"] = reading.label
-        if reading.device_id in self._rooms:
-            entry["room"] = self._rooms[reading.device_id]
+        room = self._rooms.get(reading.device_id, reading.room)
+        if room:
+            entry["room"] = room
         return entry

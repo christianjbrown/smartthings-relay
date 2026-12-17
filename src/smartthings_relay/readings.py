@@ -19,6 +19,8 @@ class Reading:
     # When it reached the relay. Drivers send readings the moment they arrive, so this is
     # when the sensor reported it, give or take a second.
     at: datetime
+    # The room, when the source knows it. ROOMS in the settings wins over it.
+    room: str = ""
 
 
 class Pending:

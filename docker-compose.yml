@@ -22,3 +22,15 @@ services:
       - HTTP_TIMEOUT_SECONDS=${HTTP_TIMEOUT_SECONDS:-15}
       - ROOMS=${ROOMS:-}
       - ALLOWED_CLIENTS=${ALLOWED_CLIENTS:-}
+      - TADO_ENABLED=${TADO_ENABLED:-false}
+      - TADO_POLL_SECONDS=${TADO_POLL_SECONDS:-1800}
+      - TADO_LABEL=${TADO_LABEL:-Thermostat}
+      # tado°'s published client id for signing in with a link.
+      - TADO_CLIENT_ID=${TADO_CLIENT_ID:-1bb50063-6b0c-4d11-bd99-387f4a91cc46}
+      - TADO_TOKEN_FILE=/data/tado-refresh-token
+    volumes:
+      # Keeps the tado° sign-in across rebuilds.
+      - relay-data:/data
+
+volumes:
+  relay-data:
