@@ -68,9 +68,11 @@ else.
 Each thermostat shows up labelled `TADO_LABEL`, in the room named after its tado° room. The sign-in lives
 on a Docker volume, so rebuilds don't lose it, and the relay renews it on every poll.
 
-tado° only allows about 100 API calls a day without a subscription, so the relay asks every 30 minutes
-(`TADO_POLL_SECONDS`): one call for every room at once, plus one to renew the sign-in. If the sign-in ever
-lapses, the logs say so and tell you to run the sign-in again.
+tado° caps API calls per day, and the cap depends on your account (tado° sends it back in the
+`RateLimit-Policy` header). Each poll is one call for every room at once; renewing the sign-in doesn't
+count. The relay asks every 30 minutes by default (`TADO_POLL_SECONDS`), which suits even the smallest
+cap. If yours is bigger, go as low as 300: readings only leave the relay every five minutes anyway. If the
+sign-in ever lapses, the logs say so and tell you to run the sign-in again.
 
 ## Updating 🚀
 
